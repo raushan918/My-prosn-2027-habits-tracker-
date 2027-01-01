@@ -99,8 +99,36 @@ function buildNav(){let nav=document.getElementById('nav'),bottom=document.getEl
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='analytics')renderAnalytics();if(id==='journal')loadJournal();window.scrollTo({top:0,behavior:'smooth'})}
 function checkDate(){let d=document.getElementById('checkDate').value;return d||'2027-01-01'}
 function checked(date){return state.habits.filter(h=>state.checkins[date]?.[h.id]).length}
-function toggleHabit(id){let d=checkDate();if(!state.checkins[d])state.checkins[d]={};state.checkins[d][id]=!state.checkins[d][id];save();render()}
-function habitRows(target,date,compact=false){let el=document.getElementById(target);el.innerHTML='';state.habits.forEach(h=>{let done=!!state.checkins[date]?.[h.id],row=document.createElement('div');row.className='item';row.innerHTML='<div style="min-width:0"><div class="item-title">'+esc(h.name)+'</div><div class="item-sub">'+esc(h.desc||'Daily habit')+'</div></div><button class="tick '+(done?'done':'')+'" aria-label="Toggle '+esc(h.name)+'">'+(done?'✓':'○')+'</button>';row.querySelector('button').onclick=()=>{if(!state.checkins[date])state.checkins[date]={};state.checkins[date][h.id]=!state.checkins[date][h.id];save();render()};el.append(row)})}
+function toggleHabit(id){let d=checkDate();if(!state.checkins[d])state.checkins[d]={};state.checkins[d][id]=!state.checkins[d][id]
+function habitRows(target,date,compact=false){
+ let el=document.getElementById(target);
+ el.innerHTML='';
+ state.habits.forEach(h=>{
+  let done=!!state.checkins[date]?.[h.id];
+  let row=document.createElement('div');
+  row.className='item';
+
+  let buttons = target==='habitList'
+   ? '<div class="actions"><button class="btn" data-edit>Edit</button><button class="btn danger" data-delete>Delete</button></div>'
+   : '';
+
+  row.innerHTML='<div style="min-width:0"><div class="item-title">'+esc(h.name)+'</div><div class="item-sub">'+esc(h.desc||'Daily habit')+'</div></div><div class="actions"><button class="tick '+(done?'done':'')+'">'+(done?'✓':'○')+'</button>'+buttons+'</div>';
+
+  row.querySelector('.tick').onclick=()=>{
+   if(!state.checkins[date])state.checkins[date]={};
+   state.checkins[date][h.id]=!state.checkins[date][h.id];
+   save();
+   render();
+  };
+
+  if(target==='habitList'){
+   row.querySelector('[data-edit]').onclick=()=>editHabit(h.id);
+   row.querySelector('[data-delete]').onclick=()=>deleteHabit(h.id);
+  }
+
+  el.append(row);
+ });
+}
 function renderHabits(){let d=checkDate(),n=checked(d),total=state.habits.length,p=total?Math.round(n/total*100):0;document.getElementById('habitTotal').textContent=total+' habits';document.getElementById('habitBar').style.width=p+'%';document.getElementById('habitProgress').textContent=n+' / '+total+' completed · '+p+'%';habitRows('habitList',d)}
 function editHabit(id){
  let h=state.habits.find(x=>x.id===id);
@@ -111,35 +139,7 @@ function editHabit(id){
  name=name.trim();
  if(!name)return alert('Habit name khali nahi ho sakta.');
 
- let desc=prompt('Habit ka naya description:',h.desc||'');
- if(desc===null)return;
-
- h.name=name;
- h.desc=desc.trim();
- save();
- render();
- toast('Habit updated successfully.');
-}
-
-function deleteHabit(id){
- let h=state.habits.find(x=>x.id===id);
- if(!h)return;
-
- if(!confirm('Kya aap "'+h.name+'" habit delete karna chahte hain?'))return;
-
- state.habits=state.habits.filter(x=>x.id!==id);
-
- Object.keys(state.checkins).forEach(date=>{
-  if(state.checkins[date]){
-   delete state.checkins[date][id];
-  }
- });
-
- save();
- render();
- toast('Habit deleted successfully.');
-}
-function addGoal(){let name=document.getElementById('goalName').value.trim();if(!name)return toast('Goal name likho.');state.goals.push({id:Date.now(),name,area:document.getElementById('goalArea').value,target:Number(document.getElementById('goalTarget').value)||0,unit:document.getElementById('goalUnit').value.trim(),progress:0,done:false});['goalName','goalTarget','goalUnit'].forEach(id=>document.getElementById(id).value='');save();render();toast('Goal added.')}
+ let desc=prompt('ate.goals.push({id:Date.now(),name,area:document.getElementById('goalArea').value,target:Number(document.getElementById('goalTarget').value)||0,unit:document.getElementById('goalUnit').value.trim(),progress:0,done:false});['goalName','goalTarget','goalUnit'].forEach(id=>document.getElementById(id).value='');save();render();toast('Goal added.')}
 function renderGoals(){let el=document.getElementById('goalList');el.innerHTML='';if(!state.goals.length){el.innerHTML='<div class="empty">Abhi koi goal nahi. Pehla goal add karo.</div>';return}state.goals.forEach(g=>{let row=document.createElement('div');row.className='item';row.innerHTML='<div style="flex:1;min-width:0"><div class="item-title">'+esc(g.name)+'</div><div class="item-sub">'+esc(g.area)+' · '+(g.target?esc(g.progress)+' / '+esc(g.target)+' '+esc(g.unit):'Progress: '+(g.done?'Completed':'In progress'))+'</div><div class="progress"><i style="width:'+(g.done?100:(g.target?Math.min(100,g.progress/g.target*100):0))+'%"></i></div></div><div class="actions"><button class="btn" data-plus>+1</button><button class="btn" data-done>'+(g.done?'Undo':'Done')+'</button><button class="btn danger" data-del>×</button></div>';row.querySelector('[data-plus]').onclick=()=>{g.progress++;if(g.target&&g.progress>=g.target)g.done=true;save();render()};row.querySelector('[data-done]').onclick=()=>{g.done=!g.done;save();render()};row.querySelector('[data-del]').onclick=()=>{if(confirm('Delete this goal?')){state.goals=state.goals.filter(x=>x.id!==g.id);save();render()}};el.append(row)})}
 function addTask(){let name=document.getElementById('taskName').value.trim();if(!name)return toast('Task likho.');state.tasks.push({id:Date.now(),name,area:document.getElementById('taskArea').value,date:todayISO,done:false});document.getElementById('taskName').value='';save();render();toast('Task added.')}
 function renderTasks(){let el=document.getElementById('taskList');el.innerHTML='';let ts=state.tasks.filter(t=>t.date===todayISO);if(!ts.length){el.innerHTML='<div class="empty">Aaj ke tasks abhi add nahi kiye.</div>';return}ts.forEach(t=>{let row=document.createElement('div');row.className='item';row.innerHTML='<div style="flex:1"><div class="item-title '+(t.done?'taskdone':'')+'">'+esc(t.name)+'</div><div class="item-sub">'+esc(t.area)+'</div></div><div class="actions"><button class="btn" data-toggle>'+(t.done?'Undo':'Done')+'</button><button class="btn danger" data-del>×</button></div>';row.querySelector('[data-toggle]').onclick=()=>{t.done=!t.done;save();render()};row.querySelector('[data-del]').onclick=()=>{state.tasks=state.tasks.filter(x=>x.id!==t.id);save();render()};el.append(row)})}
