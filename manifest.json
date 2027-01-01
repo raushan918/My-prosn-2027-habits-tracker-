@@ -1,0 +1,10 @@
+{
+  "name": "MY 2027 Personal Life Dashboard",
+  "short_name": "MY 2027",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#080d19",
+  "theme_color": "#080d19",
+  "description": "Personal life management dashboard",
+  "icons": []
+}
